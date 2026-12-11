@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'path';
+import { cpSync, mkdirSync } from 'node:fs';
 import legacy from '@vitejs/plugin-legacy';
+import autoprefixer from 'autoprefixer';
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -14,17 +16,6 @@ export default defineConfig({
                 upload: resolve(__dirname, 'upload.html'),
                 aiGenerate: resolve(__dirname, 'ai-generate.html')
             },
-            output: {
-                // chunk 分割策略
-                manualChunks: {
-                    'firebase': [
-                        'firebase/app',
-                        'firebase/firestore',
-                        'firebase/auth'
-                    ],
-                    'vendor': ['chart.js']
-                }
-            }
         },
         // 壓縮設定
         minify: 'terser',
@@ -67,6 +58,15 @@ export default defineConfig({
 
     // 插件
     plugins: [
+        {
+            name: 'copy-static-runtime-files',
+            writeBundle() {
+                mkdirSync('dist/assets', { recursive: true });
+                cpSync('assets', 'dist/assets', { recursive: true });
+                cpSync('data', 'dist/data', { recursive: true });
+                cpSync('sw.js', 'dist/sw.js');
+            }
+        },
         // 舊版瀏覽器支援
         legacy({
             targets: ['defaults', 'not IE 11'],
@@ -79,11 +79,6 @@ export default defineConfig({
             ]
         })
     ],
-
-    // 優化選項
-    optimizeDeps: {
-        include: ['firebase/app', 'firebase/firestore', 'firebase/auth']
-    },
 
     // 靜態資源處理
     assetsInclude: ['**/*.md', '**/*.json'],
@@ -101,7 +96,7 @@ export default defineConfig({
         postcss: {
             plugins: [
                 // 自動添加瀏覽器前綴
-                require('autoprefixer')
+                autoprefixer()
             ]
         }
     }
