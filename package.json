@@ -21,13 +21,13 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
-    "@vitejs/plugin-legacy": "^5.0.0",
+    "@vitejs/plugin-legacy": "^6.1.1",
     "autoprefixer": "^10.4.16",
     "cssnano": "^7.1.2",
     "postcss": "^8.4.32",
     "postcss-cli": "^11.0.1",
     "terser": "^5.44.1",
-    "vite": "^5.0.10",
+    "vite": "^6.4.6",
     "vite-bundle-visualizer": "^1.0.0",
     "vite-plugin-compression": "^0.5.1"
   }
