@@ -270,6 +270,7 @@ let lazyLoader;
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
         lazyLoader = new LazyLoader();
+        window.lazyLoader = lazyLoader;
     });
 } else {
     lazyLoader = new LazyLoader();
