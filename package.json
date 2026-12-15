@@ -18,7 +18,7 @@
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.0.2",
     "node-fetch": "^3.3.2",
-    "xlsx": "^0.18.5"
+    "exceljs": "^4.4.0"
   },
   "devDependencies": {
     "@vitejs/plugin-legacy": "^6.0.0",
@@ -30,5 +30,8 @@
     "vite": "^6.4.4",
     "vite-bundle-visualizer": "^1.0.0",
     "vite-plugin-compression": "^0.5.1"
+  },
+  "overrides": {
+    "unzipper": "^0.12.5"
   }
 }

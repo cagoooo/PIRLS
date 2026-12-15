@@ -1,23 +1,23 @@
 /**
- * PIRLS 管理後台 - JavaScript 邏輯
- * 功能：上傳 Excel 檔案、解析內容、透過 API 儲存題組
+ * PIRLS 蝞∠�敺�蝱 - JavaScript �讛摩
+ * �蠘�嚗帋��� Excel 瑼娍���圾�𣂼�摰嫘���誯� API �脣�憿𣬚�
  */
 
 // ==========================================================================
-// 設定
+// 閮剖�
 // ==========================================================================
-// API URL 會根據環境自動調整
-// 獲取基礎路徑（通用版本，支持任意子路徑部署）
+// API URL ��覔�𡁶兛憓�䌊�閗矽��
+// �脣��箇�頝臬�嚗��𡁶鍂��𧋦嚗峕𣈲��遙�誩�頝臬��函蔡嚗�
 const getBasePath = () => {
     const pathname = window.location.pathname;
     
-    // 移除文件名，只保留目錄路徑
-    // 例如：/smes/PIRLS2/index.html → /smes/PIRLS2
-    //       /apps/reading/upload.html → /apps/reading
+    // 蝘駁膄��辣�㵪��芯��嗵𤌍��楝敺�
+    // 靘见�嚗�/smes/PIRLS2/index.html �� /smes/PIRLS2
+    //       /apps/reading/upload.html �� /apps/reading
     const lastSlashIndex = pathname.lastIndexOf('/');
     const dir = pathname.substring(0, lastSlashIndex);
     
-    // 如果是根目錄下的文件（如 /index.html），返回空字符串
+    // 憒���舀覔�桅�銝讠���辣嚗�� /index.html嚗㚁�餈𥪜�蝛箏�蝚虫葡
     if (!dir || dir === '') return '';
     
     return dir;
@@ -29,57 +29,57 @@ const API_URL = window.location.hostname === 'localhost' || window.location.host
     : `${window.location.origin}${BASE_PATH}`;
 
 // ==========================================================================
-// 全域變數
+// �典�霈𦠜彍
 // ==========================================================================
 let parsedData = null;
-let uploadedFile = null; // 儲存上傳的檔案
+let uploadedFile = null; // �脣�銝𠰴����獢�
 let existingQuestions = [];
 let nextAvailableId = 1;
 let apiAvailable = false;
 
 // ==========================================================================
-// 初始化
+// �嘥���
 // ==========================================================================
 document.addEventListener('DOMContentLoaded', async () => {
-    // 檢查 API 是否可用
+    // 瑼Ｘ䰻 API �臬炏�舐鍂
     await checkApiStatus();
 
-    // 載入現有題組資料
+    // 頛匧��暹�憿𣬚�鞈��
     await loadExistingData();
 
-    // 設定拖放事件
+    // 閮剖��𡝗𦆮鈭衤辣
     setupDragDrop();
 
-    // 設定檔案輸入事件
+    // 閮剖�瑼娍�頛詨�鈭衤辣
     document.getElementById('file-input').addEventListener('change', handleFileSelect);
 });
 
 // ==========================================================================
-// 檢查 API 狀態
+// 瑼Ｘ䰻 API ����
 // ==========================================================================
 async function checkApiStatus() {
     try {
         const response = await fetch(`${API_URL}/api/questions`, { method: 'GET' });
         if (response.ok) {
             apiAvailable = true;
-            console.log('✅ API 伺服器已連線');
+            console.log('�� API 隡箸��典歇���');
         } else {
-            // API 端點存在但返回錯誤（如 404）
+            // API 蝡舫�摮睃銁雿���鮋𥲤隤歹�憒� 404嚗�
             apiAvailable = false;
-            console.log('⚠️ API 端點不可用，將使用下載模式');
+            console.log('�𩤃� API 蝡舫�銝滚虾�剁�撠�蝙�其�頛㗇芋撘�');
         }
     } catch (e) {
         apiAvailable = false;
-        console.log('⚠️ API 伺服器未啟動，將使用下載模式');
+        console.log('�𩤃� API 隡箸��冽𧊋�笔�嚗��雿輻鍂銝贝�璅∪�');
     }
 }
 
 // ==========================================================================
-// 載入現有資料
+// 頛匧��暹�鞈��
 // ==========================================================================
 async function loadExistingData() {
     try {
-        // 優先使用 API
+        // �芸�雿輻鍂 API
         if (apiAvailable) {
             const response = await fetch(`${API_URL}/api/questions`);
             if (response.ok) {
@@ -90,7 +90,7 @@ async function loadExistingData() {
             }
         }
 
-        // 備用：直接讀取 JSON
+        // �嗵鍂嚗𡁶凒�亥��� JSON
         const response = await fetch(`${BASE_PATH}/data/questions.json?t=` + Date.now());
         if (response.ok) {
             existingQuestions = await response.json();
@@ -98,13 +98,13 @@ async function loadExistingData() {
             document.getElementById('total-count').textContent = existingQuestions.length;
         }
     } catch (e) {
-        console.error('載入題庫失敗:', e);
+        console.error('頛匧�憿�澈憭望�:', e);
         document.getElementById('total-count').textContent = '0';
     }
 }
 
 // ==========================================================================
-// 設定拖放
+// 閮剖��𡝗𦆮
 // ==========================================================================
 function setupDragDrop() {
     const uploadZone = document.getElementById('upload-zone');
@@ -141,7 +141,7 @@ function setupDragDrop() {
 }
 
 // ==========================================================================
-// 檔案選擇處理
+// 瑼娍��豢��閧�
 // ==========================================================================
 function handleFileSelect(e) {
     const file = e.target.files[0];
@@ -152,36 +152,44 @@ function handleFileSelect(e) {
 
 function handleFile(file) {
     if (!file.name.match(/\.(xlsx|xls)$/i)) {
-        alert('請上傳 Excel 檔案（.xlsx 或 .xls）');
+        alert('隢衤��� Excel 瑼娍�嚗�.xlsx �� .xls嚗�');
         return;
     }
 
-    // 儲存檔案供後續 API 上傳使用
+    // �脣�瑼娍�靘𥕦�蝥� API 銝𠰴�雿輻鍂
     uploadedFile = file;
 
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
         try {
-            const data = new Uint8Array(e.target.result);
-            const workbook = XLSX.read(data, { type: 'array' });
+            const workbook = new ExcelJS.Workbook();
+            await workbook.xlsx.load(e.target.result);
             parseExcel(workbook);
         } catch (err) {
-            console.error('解析失敗:', err);
-            alert('檔案解析失敗，請確認格式正確。\n\n錯誤訊息：' + err.message);
+            console.error('閫��憭望�:', err);
+            alert('瑼娍�閫��憭望�嚗諹�蝣箄��澆�甇�Ⅱ��n\n�航炊閮𦠜�嚗�' + err.message);
         }
     };
     reader.readAsArrayBuffer(file);
 }
 
 // ==========================================================================
-// 解析 Excel
+// 閫�� Excel
 // ==========================================================================
 function parseExcel(workbook) {
-    const sheetName = workbook.SheetNames[0];
-    const worksheet = workbook.Sheets[sheetName];
-    const data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+    const worksheet = workbook.worksheets[0];
+    const data = [];
+    for (let r = 1; r <= worksheet.rowCount; r++) {
+        const row = worksheet.getRow(r);
+        const cells = [];
+        for (let c = 1; c <= Math.max(worksheet.columnCount, row.cellCount); c++) {
+            const v = row.getCell(c).value;
+            cells.push(v === null || v === undefined ? '' : (typeof v === 'object' && Array.isArray(v.richText) ? v.richText.map(p => p.text || '').join('') : String(v.result ?? v.text ?? v)));
+        }
+        data.push(cells);
+    }
 
-    // 尋找包含「閱讀素養題組」的行
+    // 撠𧢲𪄳��鉄�屸鰐霈�蝝𣳇�憿𣬚��滨�銵�
     let dataStartRow = 0;
 
     for (let i = 0; i < data.length; i++) {
@@ -189,18 +197,18 @@ function parseExcel(workbook) {
         const secondCell = String(row[1] || '');
         const contentCell = String(row[6] || '');
 
-        if (secondCell.includes('閱讀素養題組') && contentCell.length > 100) {
+        if (secondCell.includes('�梯�蝝𣳇�憿𣬚�') && contentCell.length > 100) {
             dataStartRow = i;
             break;
         }
     }
 
     if (dataStartRow === 0) {
-        // 備用方案
+        // �嗵鍂�寞�
         let lastHeaderRow = 0;
         for (let i = 0; i < data.length; i++) {
             const firstCell = String(data[i][0] || '');
-            if (firstCell.includes('編號') && firstCell.includes('必填')) {
+            if (firstCell.includes('蝺刻�') && firstCell.includes('敹�‵')) {
                 lastHeaderRow = i;
             }
         }
@@ -213,7 +221,7 @@ function parseExcel(workbook) {
         }
     }
 
-    // 解析文章資料
+    // 閫�����鞈��
     const articleRow = data[dataStartRow];
     const title = articleRow[5] || '';
     const contentRaw = articleRow[6] || '';
@@ -223,7 +231,7 @@ function parseExcel(workbook) {
         .map(p => p.trim())
         .filter(p => p.length > 0);
 
-    // 解析題目
+    // 閫��憿𣬚𤌍
     const questions = [];
     for (let i = dataStartRow + 1; i < data.length; i++) {
         const row = data[i];
@@ -243,19 +251,19 @@ function parseExcel(workbook) {
                 const options = [optionA, optionB, optionC, optionD];
                 if (optionE) options.push(optionE);
 
-                // 判斷題型
-                let questionType = '直接提取訊息';
-                if (explanation.includes('直接推論')) {
-                    questionType = '直接推論';
-                } else if (explanation.includes('詮釋與整合') || explanation.includes('詮釋')) {
-                    questionType = '詮釋與整合';
-                } else if (explanation.includes('評估與批判') || explanation.includes('評估')) {
-                    questionType = '評估與批判';
+                // �斗𪃾憿��
+                let questionType = '�湔𦻖�𣂼�閮𦠜�';
+                if (explanation.includes('�湔𦻖�刻�')) {
+                    questionType = '�湔𦻖�刻�';
+                } else if (explanation.includes('閰桅���㟲��') || explanation.includes('閰桅�')) {
+                    questionType = '閰桅���㟲��';
+                } else if (explanation.includes('閰蓥摯��鸌��') || explanation.includes('閰蓥摯')) {
+                    questionType = '閰蓥摯��鸌��';
                 }
 
                 let hint = explanation;
-                if (hint && !hint.startsWith('提示')) {
-                    hint = '提示：' + hint;
+                if (hint && !hint.startsWith('�鞟內')) {
+                    hint = '�鞟內嚗�' + hint;
                 }
 
                 questions.push({
@@ -270,22 +278,22 @@ function parseExcel(workbook) {
     }
 
     if (!title || content.length === 0 || questions.length === 0) {
-        alert('無法解析有效的題組資料，請確認檔案格式正確。');
+        alert('�⊥�閫���㗇����蝯���辷�隢讠Ⅱ隤齿�獢�聢撘𤩺迤蝣箝��');
         return;
     }
 
-    // 儲存解析結果
+    // �脣�閫��蝯鞉�
     parsedData = { title, content, questions };
 
-    // 顯示預覽
+    // 憿舐內�鞱汗
     showPreview();
 }
 
 // ==========================================================================
-// 顯示預覽
+// 憿舐內�鞱汗
 // ==========================================================================
 function showPreview() {
-    // 更新預覽內容
+    // �湔鰵�鞱汗�批捆
     document.getElementById('preview-title').textContent = parsedData.title;
     document.getElementById('paragraph-count').textContent = parsedData.content.length;
     document.getElementById('preview-content').innerHTML = parsedData.content
@@ -302,21 +310,21 @@ function showPreview() {
         `)
         .join('');
 
-    // 設定建議 ID
+    // 閮剖�撱箄降 ID
     document.getElementById('article-id').placeholder = nextAvailableId;
 
-    // 切換到步驟 2
+    // ����唳郊撽� 2
     goToStep(2);
 }
 
 // ==========================================================================
-// 儲存題組
+// �脣�憿𣬚�
 // ==========================================================================
 async function saveQuiz() {
     const idInput = document.getElementById('article-id');
     const articleId = parseInt(idInput.value) || nextAvailableId;
 
-    // 如果 API 可用，透過 API 儲存
+    // 憒�� API �舐鍂嚗屸�誯� API �脣�
     if (apiAvailable && uploadedFile) {
         try {
             const formData = new FormData();
@@ -331,34 +339,34 @@ async function saveQuiz() {
             const result = await response.json();
 
             if (result.success) {
-                // 顯示成功結果
+                // 憿舐內�𣂼�蝯鞉�
                 document.getElementById('result-id').textContent = result.articleId;
                 document.getElementById('result-title').textContent = result.title;
-                document.getElementById('result-questions').textContent = result.questionCount + ' 題';
+                document.getElementById('result-questions').textContent = result.questionCount + ' 憿�';
                 document.getElementById('test-link').href = result.testUrl;
 
-                // 切換到步驟 3
+                // ����唳郊撽� 3
                 goToStep(3);
                 return;
             } else {
-                throw new Error(result.error || '儲存失敗');
+                throw new Error(result.error || '�脣�憭望�');
             }
         } catch (e) {
-            console.error('API 儲存失敗:', e);
-            alert('API 儲存失敗：' + e.message + '\n\n將切換到下載模式...');
+            console.error('API �脣�憭望�:', e);
+            alert('API �脣�憭望�嚗�' + e.message + '\n\n撠���𥕦�銝贝�璅∪�...');
         }
     }
 
-    // 備用方案：下載檔案模式
-    // 檢查 ID 是否已存在
+    // �嗵鍂�寞�嚗帋�頛㗇�獢�芋撘�
+    // 瑼Ｘ䰻 ID �臬炏撌脣���
     const existingIndex = existingQuestions.findIndex(q => q.id === articleId);
     if (existingIndex !== -1) {
-        if (!confirm(`題組 ID ${articleId} 已存在，確定要覆蓋嗎？`)) {
+        if (!confirm(`憿𣬚� ID ${articleId} 撌脣��剁�蝣箏�閬���见�嚗鬮)) {
             return;
         }
     }
 
-    // 建立新題組
+    // 撱箇��圈�蝯�
     const newArticle = {
         id: articleId,
         title: parsedData.title,
@@ -366,7 +374,7 @@ async function saveQuiz() {
         questions: parsedData.questions
     };
 
-    // 更新資料
+    // �湔鰵鞈��
     if (existingIndex !== -1) {
         existingQuestions[existingIndex] = newArticle;
     } else {
@@ -374,21 +382,21 @@ async function saveQuiz() {
         existingQuestions.sort((a, b) => a.id - b.id);
     }
 
-    // 產生 JSON 檔案內容
+    // �Ｙ� JSON 瑼娍��批捆
     const jsonContent = JSON.stringify(existingQuestions, null, 2);
     const jsonBlob = new Blob([jsonContent], { type: 'application/json' });
     const jsonUrl = URL.createObjectURL(jsonBlob);
 
-    // 產生 index.html 更新內容
+    // �Ｙ� index.html �湔鰵�批捆
     const indexEntry = `            { id: ${articleId}, title: "${parsedData.title}" }`;
 
-    // 顯示結果
+    // 憿舐內蝯鞉�
     document.getElementById('result-id').textContent = articleId;
     document.getElementById('result-title').textContent = parsedData.title;
-    document.getElementById('result-questions').textContent = parsedData.questions.length + ' 題';
+    document.getElementById('result-questions').textContent = parsedData.questions.length + ' 憿�';
     document.getElementById('test-link').href = `${BASE_PATH}/quiz.html?id=${articleId}`;
 
-    // 自動下載 JSON 檔案
+    // �芸�銝贝� JSON 瑼娍�
     const downloadLink = document.createElement('a');
     downloadLink.href = jsonUrl;
     downloadLink.download = 'questions.json';
@@ -396,20 +404,20 @@ async function saveQuiz() {
     downloadLink.click();
     document.body.removeChild(downloadLink);
 
-    // 顯示 index.html 更新說明
+    // 憿舐內 index.html �湔鰵隤芣�
     setTimeout(() => {
-        alert(`✅ questions.json 已下載！\n\n請執行以下步驟完成設定：\n\n1. 將下載的 questions.json 放入 data 資料夾（覆蓋舊檔案）\n\n2. 在 index.html 的 articles 陣列中新增：\n${indexEntry}`);
+        alert(`�� questions.json 撌脖�頛㚁�\n\n隢见嘑銵䔶誑銝𧢲郊撽笔��鞱身摰𡄯�\n\n1. 撠��頛厩� questions.json �曉� data 鞈��憭橘�閬���𦠜�獢��\n\n2. �� index.html �� articles ���銝剜鰵憓痹�\n${indexEntry}`);
     }, 500);
 
-    // 切換到步驟 3
+    // ����唳郊撽� 3
     goToStep(3);
 }
 
 // ==========================================================================
-// 步驟切換
+// 甇仿����
 // ==========================================================================
 function goToStep(step) {
-    // 隱藏所有步驟
+    // �梯����㗇郊撽�
     document.querySelectorAll('.step-content').forEach(el => {
         el.classList.remove('active');
     });
@@ -417,28 +425,28 @@ function goToStep(step) {
         el.classList.remove('active');
     });
 
-    // 顯示目標步驟
+    // 憿舐內�格�甇仿�
     document.getElementById(`step-${step}`).classList.add('active');
     document.getElementById(`step-${step}-indicator`).classList.add('active');
 
-    // 標記已完成的步驟
+    // 璅躰�撌脣��鞟�甇仿�
     for (let i = 1; i < step; i++) {
         document.getElementById(`step-${i}-indicator`).classList.add('completed');
     }
 }
 
 // ==========================================================================
-// 重置上傳
+// �滨蔭銝𠰴�
 // ==========================================================================
 function resetUpload() {
     parsedData = null;
     document.getElementById('file-input').value = '';
     document.getElementById('article-id').value = '';
 
-    // 重新載入資料
+    // �齿鰵頛匧�鞈��
     loadExistingData();
 
-    // 回到步驟 1
+    // �𧼮�甇仿� 1
     document.querySelectorAll('.steps-indicator .step').forEach(el => {
         el.classList.remove('active', 'completed');
     });
@@ -450,31 +458,31 @@ function resetUpload() {
     document.getElementById('step-1').classList.add('active');
 }
 
-// 將函式暴露到全域
+// 撠�遆撘𤩺𠂔�脣��典�
 window.resetUpload = resetUpload;
 window.saveQuiz = saveQuiz;
 
 // ==========================================================================
-// �۰ʦP�B�� VM
+// 自動同步到 VM
 // ==========================================================================
 async function syncToVM() {
     const VM_URL = localStorage.getItem('vmUrl') || 'https://read.smes.tyc.edu.tw/smes/PIRLS';
     const autoSyncEnabled = localStorage.getItem('autoSync') !== 'false';
     
     if (!autoSyncEnabled) {
-        console.log('?? �۰ʦP�B�w����');
+        console.log('?? 自動同步已停用');
         return;
     }
     
     try {
-        showSyncStatus('���b�P�B��u�W����...');
+        showSyncStatus('正在同步到線上網站...');
         
         const response = await fetch(`/data/questions.json?t=` + Date.now());
-        if (!response.ok) throw new Error('�L�kŪ�� questions.json');
+        if (!response.ok) throw new Error('無法讀取 questions.json');
         
         const questions = await response.json();
         const token = localStorage.getItem('adminToken');
-        if (!token) throw new Error('���n�J�޲z��');
+        if (!token) throw new Error('未登入管理員');
         
         const syncResponse = await fetch(`/api/sync-from-local`, {
             method: 'POST',
@@ -488,15 +496,15 @@ async function syncToVM() {
         const result = await syncResponse.json();
         
         if (result.success) {
-            showSyncStatus(`? �w�۰ʦP�B  ���D�ը�u�W����`, 'success');
-            console.log(`[Sync] �P�B���\:  ���D��`);
+            showSyncStatus(`? 已自動同步  個題組到線上網站`, 'success');
+            console.log(`[Sync] 同步成功:  個題組`);
         } else {
             throw new Error(result.error);
         }
         
     } catch (e) {
-        console.error('[Sync] �P�B����:', e);
-        showSyncStatus('?? �۰ʦP�B���ѡG' + e.message, 'warning');
+        console.error('[Sync] 同步失敗:', e);
+        showSyncStatus('?? 自動同步失敗：' + e.message, 'warning');
     }
 }
 

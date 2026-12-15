@@ -5,7 +5,7 @@
 
 const express = require('express');
 const multer = require('multer');
-const XLSX = require('xlsx');
+const ExcelJS = require('exceljs');
 const fs = require('fs');
 const path = require('path');
 const cors = require('cors');
@@ -47,7 +47,7 @@ app.get('/api/questions', (req, res) => {
 // ==========================================================================
 // API: 上傳並產生題組
 // ==========================================================================
-app.post('/api/upload', upload.single('file'), (req, res) => {
+app.post('/api/upload', upload.single('file'), async (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({ success: false, error: '請上傳檔案' });
@@ -59,7 +59,8 @@ app.post('/api/upload', upload.single('file'), (req, res) => {
         }
 
         // 解析 Excel
-        const workbook = XLSX.read(req.file.buffer, { type: 'buffer' });
+        const workbook = new ExcelJS.Workbook();
+        await workbook.xlsx.load(req.file.buffer);
         const parsed = parseExcel(workbook);
 
         if (!parsed.title || parsed.content.length === 0 || parsed.questions.length === 0) {
@@ -429,9 +430,17 @@ app.post('/api/save-quiz', verifyAdminToken, (req, res) => {
 // 解析 Excel
 // ==========================================================================
 function parseExcel(workbook) {
-    const sheetName = workbook.SheetNames[0];
-    const worksheet = workbook.Sheets[sheetName];
-    const data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+    const worksheet = workbook.worksheets[0];
+    const data = [];
+    for (let r = 1; r <= worksheet.rowCount; r++) {
+        const row = worksheet.getRow(r);
+        const cells = [];
+        for (let c = 1; c <= Math.max(worksheet.columnCount, row.cellCount); c++) {
+            const v = row.getCell(c).value;
+            cells.push(v === null || v === undefined ? '' : (typeof v === 'object' && Array.isArray(v.richText) ? v.richText.map(p => p.text || '').join('') : String(v.result ?? v.text ?? v)));
+        }
+        data.push(cells);
+    }
 
     // 尋找包含「閱讀素養題組」的行
     let dataStartRow = 0;

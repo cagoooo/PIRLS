@@ -6,7 +6,7 @@
  * node tools/excel-to-quiz.js "path/to/excel.xlsx" --id 45
  */
 
-const XLSX = require('xlsx');
+const ExcelJS = require('exceljs');
 const fs = require('fs');
 const path = require('path');
 
@@ -33,11 +33,20 @@ function parseArgs() {
 }
 
 // 從 Excel 讀取並解析資料
-function parseExcel(filePath) {
-    const workbook = XLSX.readFile(filePath);
-    const sheetName = workbook.SheetNames[0];
-    const worksheet = workbook.Sheets[sheetName];
-    const data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+async function parseExcel(filePath) {
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.readFile(filePath);
+    const worksheet = workbook.worksheets[0];
+    const data = [];
+    for (let r = 1; r <= worksheet.rowCount; r++) {
+        const row = worksheet.getRow(r);
+        const cells = [];
+        for (let c = 1; c <= Math.max(worksheet.columnCount, row.cellCount); c++) {
+            const v = row.getCell(c).value;
+            cells.push(v === null || v === undefined ? '' : (typeof v === 'object' && Array.isArray(v.richText) ? v.richText.map(p => p.text || '').join('') : String(v.result ?? v.text ?? v)));
+        }
+        data.push(cells);
+    }
 
     // 找到資料開始的列
     // 尋找包含「閱讀素養題組」的行，這是真正的題組資料
@@ -223,7 +232,7 @@ function updateIndexHtml(articleId, title) {
 }
 
 // 主程式
-function main() {
+async function main() {
     const { excelPath, articleId } = parseArgs();
 
     if (!excelPath) {
@@ -251,7 +260,7 @@ function main() {
 
     try {
         // 解析 Excel
-        const articleData = parseExcel(excelPath);
+        const articleData = await parseExcel(excelPath);
 
         // 更新 questions.json
         const totalArticles = updateQuestionsJson(articleId, articleData);
