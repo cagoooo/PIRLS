@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'path';
 import legacy from '@vitejs/plugin-legacy';
+import autoprefixer from 'autoprefixer';
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -101,7 +102,7 @@ export default defineConfig({
         postcss: {
             plugins: [
                 // 自動添加瀏覽器前綴
-                require('autoprefixer')
+                autoprefixer
             ]
         }
     }
